@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Announcements</title>
+  <style>
+    :root {
+      --bg: #17161a;
+      --panel: #201f25;
+      --panel-2: #27252c;
+      --line: #35333c;
+      --text: #f2efe9;
+      --muted: #a09c95;
+      --accent: #e8a14a;
+      --accent-ink: #201405;
+      --ok: #8fc79a;
+      --err: #e58a7e;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", "Nirmala UI", "Mangal", system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      padding: 36px 18px 56px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+
+    header { margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.7rem; font-weight: 650; letter-spacing: -.2px; }
+    .sub { margin: 6px 0 0; color: var(--muted); font-size: .98rem; }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px;
+    }
+    .label { display: block; font-size: .86rem; color: var(--muted); margin: 0 0 8px; }
+
+    .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .example {
+      font: inherit; font-size: .88rem; color: var(--text); cursor: pointer;
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px;
+    }
+    .example:hover { border-color: var(--accent); }
+
+    textarea {
+      width: 100%; min-height: 150px; padding: 14px; resize: vertical; outline: none;
+      background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+      font: inherit; font-size: 1.05rem; line-height: 1.55;
+    }
+    textarea::placeholder { color: #6c6962; }
+    textarea:focus { border-color: var(--accent); }
+    .count { text-align: right; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+
+    .options { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-end; margin-top: 16px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button {
+      font: inherit; font-size: .92rem; color: var(--muted); background: var(--bg); border: 0;
+      padding: 8px 14px; cursor: pointer; border-right: 1px solid var(--line);
+    }
+    .seg button:last-child { border-right: 0; }
+    .seg button.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+
+    .toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: .95rem; }
+    .toggle input { display: none; }
+    .toggle .track { width: 40px; height: 22px; border-radius: 999px; background: var(--line); position: relative; transition: .2s; }
+    .toggle .track::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--text); transition: .2s;
+    }
+    .toggle input:checked + .track { background: var(--accent); }
+    .toggle input:checked + .track::after { transform: translateX(18px); background: var(--accent-ink); }
+    .toggle small { display: block; color: var(--muted); font-size: .8rem; }
+
+    .go {
+      margin-top: 20px; width: 100%; padding: 14px; border: 0; border-radius: 10px; cursor: pointer;
+      font: inherit; font-size: 1.05rem; font-weight: 650; color: var(--accent-ink); background: var(--accent);
+      display: flex; align-items: center; justify-content: center; gap: 10px; transition: filter .15s;
+    }
+    .go:hover:not(:disabled) { filter: brightness(1.06); }
+    .go:disabled { opacity: .7; cursor: progress; }
+    .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(32,20,5,.3); border-top-color: var(--accent-ink); animation: spin .8s linear infinite; display: none; }
+    .go.loading .spin { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #status { margin-top: 12px; min-height: 1.3em; font-size: .92rem; text-align: center; color: var(--muted); }
+    #status.error { color: var(--err); }
+
+    .result { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); display: none; }
+    .result.show { display: block; }
+    .now { display: flex; align-items: center; gap: 14px; }
+    .eq { display: flex; align-items: flex-end; gap: 3px; height: 26px; width: 26px; }
+    .eq i { flex: 1; height: 8px; border-radius: 2px; background: var(--accent); }
+    .playing .eq i { animation: bar .9s ease-in-out infinite; }
+    .eq i:nth-child(2) { animation-delay: .15s; }
+    .eq i:nth-child(3) { animation-delay: .3s; }
+    .eq i:nth-child(4) { animation-delay: .45s; }
+    @keyframes bar { 0%,100% { height: 8px; } 50% { height: 26px; } }
+    .now strong { font-weight: 600; }
+    .meta { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+    audio { width: 100%; margin-top: 14px; }
+    .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .btn2 {
+      font: inherit; font-size: .9rem; color: var(--text); text-decoration: none; cursor: pointer;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2);
+    }
+    .btn2:hover { border-color: var(--accent); }
+
+    .setup { margin-top: 22px; font-size: .86rem; color: var(--muted); }
+    .setup input {
+      width: 100%; margin-top: 6px; padding: 9px 11px; font: inherit; color: var(--text);
+      background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    }
+    .setup.hidden { display: none; }
+    footer { text-align: center; color: #6c6962; font-size: .78rem; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Announcements</h1>
+      <p class="sub">Type a message, make an MP3, and play it over the PA. English or Hindi.</p>
+    </header>
+
+    <div class="panel">
+      <span class="label">Common messages</span>
+      <div class="examples" id="chips"></div>
+
+      <textarea id="text" maxlength="3000" placeholder="Write your announcement here, in English or Hindi"></textarea>
+      <div class="count"><span id="count">0</span> / 3000</div>
+
+      <div class="options">
+        <div>
+          <span class="label">Language</span>
+          <div class="seg" id="lang">
+            <button data-v="auto" class="on">Auto</button>
+            <button data-v="en">English</button>
+            <button data-v="hi">Hindi</button>
+          </div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="slow" />
+          <span class="track"></span>
+          <span>Slow mode<small>For noisy halls</small></span>
+        </label>
+      </div>
+
+      <button class="go" id="go"><span class="spin"></span><span id="goLabel">Create audio</span></button>
+      <div id="status"></div>
+
+      <div class="result" id="result">
+        <div class="now">
+          <div class="eq"><i></i><i></i><i></i><i></i></div>
+          <div>
+            <strong>Ready to play</strong>
+            <div class="meta" id="meta"></div>
+          </div>
+        </div>
+        <audio id="player" controls></audio>
+        <div class="actions">
+          <a class="btn2" id="dl" href="#" download>Download MP3</a>
+          <button class="btn2" id="copy">Copy link</button>
+        </div>
+        <div class="meta">The link works for 10 minutes. Files are deleted after one day.</div>
+      </div>
+    </div>
+
+    <div class="setup" id="setup">
+      Server link (organizers only). Saved on this device.
+      <input id="api" placeholder="https://xxxxxxxx.lambda-url.ap-south-1.on.aws/" />
+    </div>
+
+    <footer>Amazon Polly · AWS Lambda · Amazon S3</footer>
+  </div>
+
+  <script>
+    // Paste the Lambda Function URL here before hosting, so volunteers never see the setup box.
+    const DEFAULT_API_URL = "https://YOUR-FUNCTION-URL.lambda-url.ap-southeast-2.on.aws/";
+
+    const TEMPLATES = [
+      { label: "Stage starts soon", text: "Attention please. The main stage show will begin in ten minutes. Kindly take your seats." },
+      { label: "स्टेज कार्यक्रम", text: "कृपया ध्यान दें। मुख्य मंच का कार्यक्रम दस मिनट में शुरू होने वाला है। कृपया अपनी सीट पर बैठें।" },
+      { label: "Lunch break", text: "Lunch is now being served at the food court. Thank you for your patience." },
+      { label: "Lost and found", text: "If you have lost an item, please visit the information desk near the main gate." },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    let language = "auto";
+    let currentUrl = "";
+
+    // Example messages
+    TEMPLATES.forEach((t) => {
+      const b = document.createElement("button");
+      b.className = "example";
+      b.textContent = t.label;
+      b.onclick = () => { $("text").value = t.text; updateCount(); $("text").focus(); };
+      $("chips").appendChild(b);
+    });
+
+    // Server link
+    let savedApi = DEFAULT_API_URL;
+    try { savedApi = localStorage.getItem("apiUrl") || DEFAULT_API_URL; } catch (e) { /* storage blocked */ }
+    $("api").value = savedApi;
+    if (DEFAULT_API_URL) $("setup").classList.add("hidden");
+    $("api").addEventListener("change", () => {
+      try { localStorage.setItem("apiUrl", $("api").value.trim()); } catch (e) { /* storage blocked */ }
+    });
+
+    function updateCount() {
+      $("count").textContent = $("text").value.length;
+    }
+    $("text").addEventListener("input", updateCount);
+
+    $("lang").querySelectorAll("button").forEach((b) => {
+      b.onclick = () => {
+        language = b.dataset.v;
+        $("lang").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      };
+    });
+
+    function setStatus(msg, isError = false) {
+      $("status").textContent = msg;
+      $("status").className = isError ? "error" : "";
+    }
+
+    const player = $("player");
+    player.addEventListener("play", () => $("result").classList.add("playing"));
+    player.addEventListener("pause", () => $("result").classList.remove("playing"));
+    player.addEventListener("ended", () => $("result").classList.remove("playing"));
+
+    $("copy").onclick = async () => {
+      if (!currentUrl) return;
+      try { await navigator.clipboard.writeText(currentUrl); $("copy").textContent = "Copied"; }
+      catch { $("copy").textContent = "Copy failed"; }
+      setTimeout(() => ($("copy").textContent = "Copy link"), 1500);
+    };
+
+    $("go").addEventListener("click", async () => {
+      const text = $("text").value.trim();
+      const api = (DEFAULT_API_URL || $("api").value).trim();
+      if (!api) return setStatus("The server link is not set yet.", true);
+      if (!text) return setStatus("Please type a message first.", true);
+
+      const btn = $("go");
+      btn.disabled = true;
+      btn.classList.add("loading");
+      $("goLabel").textContent = "Creating audio…";
+      $("result").classList.remove("show");
+      setStatus("This usually takes a few seconds.");
+
+      try {
+        const res = await fetch(api, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, language, slow: $("slow").checked }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+
+        currentUrl = data.url;
+        player.src = data.url;
+        $("dl").href = data.url;
+        $("meta").textContent =
+          `${data.voice} (${data.engine}) · ${data.language}` + (data.slow ? " · slow mode" : "");
+        $("result").classList.add("show");
+        player.play().catch(() => {}); // autoplay can be blocked; the play button still works
+        setStatus("");
+      } catch (err) {
+        setStatus(err.message || "Could not reach the server.", true);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("loading");
+        $("goLabel").textContent = "Create audio";
+      }
+    });
+  </script>
+</body>
+</html>

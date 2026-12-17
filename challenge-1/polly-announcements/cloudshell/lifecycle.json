@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "ID": "delete-announcements-after-1-day",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "announcements/" },
+      "Expiration": { "Days": 1 },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    }
+  ]
+}

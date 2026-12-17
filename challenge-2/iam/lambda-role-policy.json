@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadTheScheduleOnly",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::REPLACE_BUCKET/REPLACE_SCHEDULE_KEY"
+    },
+    {
+      "Sid": "ReadAndWriteReminderMarkersOnly",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::REPLACE_BUCKET/reminded/*"
+    },
+    {
+      "Sid": "PublishToOneTopicOnly",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "REPLACE_TOPIC_ARN"
+    },
+    {
+      "Sid": "WriteOwnLogsOnly",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:REPLACE_REGION:REPLACE_ACCOUNT_ID:log-group:/aws/lambda/REPLACE_FUNCTION:*"
+    }
+  ]
+}

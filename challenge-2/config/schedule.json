@@ -1,0 +1,10 @@
+
+
+{
+  "_note": "Edit this file in S3 when the schedule changes. Every start time needs a UTC offset, for example +05:30.",
+  "sessions": [
+    {"id": "s1", "name": "Intro to AWS Lambda", "hall": "Hall A", "start": "2026-12-17T10:00:00+05:30"},
+    {"id": "s2", "name": "Amazon Polly and voice apps", "hall": "Hall B", "start": "2026-12-17T11:30:00+05:30"},
+    {"id": "s3", "name": "Serverless scheduling with EventBridge", "hall": "Hall A", "start": "2026-12-17T14:00:00+05:30"}
+  ]
+}

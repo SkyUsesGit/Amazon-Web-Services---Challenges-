@@ -1,0 +1,57 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadSessionsTableOnly",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:Scan",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-southeast-2:YOUR-ACCOUNT-ID:table/event-sessions"
+    },
+    {
+      "Sid": "ReminderMarkersOnly",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::your-markers-bucket/reminded/*"
+    },
+    {
+      "Sid": "ListMarkersFolderOnly",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::your-markers-bucket",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "reminded/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "HallTopicsAndTestTopic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:Publish"
+      ],
+      "Resource": [
+        "arn:aws:sns:ap-southeast-2:YOUR-ACCOUNT-ID:event-reminders",
+        "arn:aws:sns:ap-southeast-2:YOUR-ACCOUNT-ID:event-reminders-*"
+      ]
+    },
+    {
+      "Sid": "WriteOwnLogsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-2:YOUR-ACCOUNT-ID:log-group:/aws/lambda/event-reminder-bot:*"
+    }
+  ]
+}

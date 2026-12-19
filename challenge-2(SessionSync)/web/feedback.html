@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Session feedback</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f3ef;
+    --card: #ffffff;
+    --text: #2b2a27;
+    --muted: #77756e;
+    --line: #e2e0d8;
+    --field: #faf9f6;
+    --green: #2f6b57;
+    --green-dark: #245446;
+    --red: #9b3b30;
+    --star: #c9a24a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    background: var(--page);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 16px 24px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  main { max-width: 520px; margin: 32px auto; padding: 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 24px; }
+  h2 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+  p.lead { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+  label.field-label { display: block; font-size: 13px; color: var(--muted); margin: 18px 0 6px; }
+
+  select, textarea {
+    width: 100%;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    font: inherit;
+    color: var(--text);
+  }
+  select { height: 40px; }
+  textarea { padding: 10px 12px; min-height: 110px; resize: vertical; }
+  select:focus, textarea:focus { outline: none; border-color: var(--green); background: #fff; }
+
+  /* Star rating: radio buttons drawn as stars, rightmost is 5 */
+  .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+  .stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .stars label { font-size: 30px; color: #d6d3c8; cursor: pointer; line-height: 1; padding: 0 2px; }
+  .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: var(--star); }
+
+  .count { text-align: right; color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  button {
+    width: 100%;
+    height: 42px;
+    margin-top: 22px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--green);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--green-dark); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .msg { margin-top: 16px; font-size: 14px; min-height: 20px; }
+  .msg.error { color: var(--red); }
+  .msg.ok { color: var(--green); }
+  .note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Session feedback</h1>
+</header>
+
+<main>
+  <section class="card">
+    <h2>How was the session?</h2>
+    <p class="lead">Your feedback helps the organizers plan the next event. It takes less than a minute.</p>
+
+    <label class="field-label" for="session">Session</label>
+    <select id="session"><option value="">Loading sessions...</option></select>
+
+    <label class="field-label">Rating</label>
+    <div class="stars" id="stars">
+      <input type="radio" name="rating" id="r5" value="5" /><label for="r5" title="5 stars">&#9733;</label>
+      <input type="radio" name="rating" id="r4" value="4" /><label for="r4" title="4 stars">&#9733;</label>
+      <input type="radio" name="rating" id="r3" value="3" /><label for="r3" title="3 stars">&#9733;</label>
+      <input type="radio" name="rating" id="r2" value="2" /><label for="r2" title="2 stars">&#9733;</label>
+      <input type="radio" name="rating" id="r1" value="1" /><label for="r1" title="1 star">&#9733;</label>
+    </div>
+
+    <label class="field-label" for="comment">What did you think? (optional)</label>
+    <textarea id="comment" maxlength="500" placeholder="A line or two is enough."></textarea>
+    <div class="count"><span id="count">0</span> / 500</div>
+
+    <button id="submitBtn" onclick="sendFeedback()">Send feedback</button>
+    <div id="msg" class="msg"></div>
+    <p class="note">Feedback is shared only with the organizers.</p>
+  </section>
+</main>
+
+<script>
+  // Public value only: the attendee API address.
+  const API_URL = "https://YOUR-ATTENDEE-API-ID.execute-api.ap-southeast-2.amazonaws.com";
+
+  function setMsg(text, kind) {
+    const el = document.getElementById("msg");
+    el.textContent = text || "";
+    el.className = "msg " + (kind || "");
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  async function loadSessions() {
+    try {
+      const res = await fetch(API_URL + "/sessions");
+      const data = await res.json();
+      const select = document.getElementById("session");
+      if (!data.sessions || !data.sessions.length) {
+        select.innerHTML = '<option value="">No sessions listed yet</option>';
+        return;
+      }
+      select.innerHTML = '<option value="">Choose a session</option>' + data.sessions.map(s =>
+        `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.hall)})</option>`
+      ).join("");
+    } catch (err) {
+      document.getElementById("session").innerHTML = '<option value="">Could not load sessions</option>';
+    }
+  }
+
+  document.getElementById("comment").addEventListener("input", e => {
+    document.getElementById("count").textContent = e.target.value.length;
+  });
+
+  async function sendFeedback() {
+    const sessionId = document.getElementById("session").value;
+    const ratingInput = document.querySelector('input[name="rating"]:checked');
+    const rating = ratingInput ? Number(ratingInput.value) : null;
+    const comment = document.getElementById("comment").value.trim();
+    const button = document.getElementById("submitBtn");
+
+    if (!sessionId) { setMsg("Please choose a session.", "error"); return; }
+    if (!rating && !comment) { setMsg("Please give a star rating or write a comment.", "error"); return; }
+
+    button.disabled = true;
+    setMsg("Sending...");
+    try {
+      const res = await fetch(API_URL + "/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, rating, comment })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      setMsg(data.message, "ok");
+      document.getElementById("comment").value = "";
+      document.getElementById("count").textContent = "0";
+      document.getElementById("session").value = "";
+      if (ratingInput) ratingInput.checked = false;
+    } catch (err) {
+      setMsg(err.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  loadSessions();
+</script>
+</body>
+</html>

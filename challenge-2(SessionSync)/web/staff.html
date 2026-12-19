@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Session timetable (staff)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f3ef;
+    --card: #ffffff;
+    --text: #2b2a27;
+    --muted: #77756e;
+    --line: #e2e0d8;
+    --field: #faf9f6;
+    --green: #2f6b57;
+    --green-dark: #245446;
+    --red: #9b3b30;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    background: var(--page);
+    color: var(--text);
+    font-size: 15px;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  main { max-width: 900px; margin: 28px auto; padding: 0 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 22px;
+    margin-bottom: 22px;
+  }
+  h2 { font-size: 16px; margin: 0 0 16px; font-weight: 600; }
+  .hint { color: var(--muted); font-size: 13px; margin: -8px 0 16px; }
+
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: 1fr 1fr; }
+  .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+
+  input, select {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    font: inherit;
+    color: var(--text);
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--green);
+    background: #fff;
+  }
+  /* Date and time pickers: the browser's calendar and clock, styled to match */
+  input[type="date"], input[type="time"] { cursor: pointer; accent-color: var(--green); }
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .7; }
+
+  .when { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+
+  button {
+    height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--green);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--green-dark); }
+  button.plain { background: transparent; color: var(--green); border: 1px solid var(--line); font-weight: 500; }
+  button.plain:hover { background: var(--field); }
+  button.small { height: 30px; padding: 0 12px; font-size: 13px; font-weight: 500; }
+  button.remove { background: transparent; color: var(--red); border: 1px solid #e7c7c2; font-weight: 500; }
+  button.remove:hover { background: #fbf1ef; }
+  button:disabled { opacity: .5; cursor: default; }
+  .buttons { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  td.time { white-space: nowrap; }
+  td.actions { text-align: right; white-space: nowrap; }
+  td.actions button { margin-left: 6px; }
+  .when-label { display: block; color: var(--muted); font-size: 13px; }
+
+  .msg { margin-top: 14px; font-size: 14px; min-height: 18px; }
+  .msg.error { color: var(--red); }
+  .msg.ok { color: var(--green); }
+  .hidden { display: none !important; }
+  .small { font-size: 13px; color: var(--muted); }
+  .fb-session { border-top: 1px solid var(--line); padding: 14px 0; }
+  .fb-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .fb-counts { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .comment { display: flex; gap: 10px; align-items: baseline; margin: 6px 0; font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--field); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.positive { color: var(--green); border-color: #bcd6cc; }
+  .tag.negative { color: var(--red); border-color: #e7c7c2; }
+
+  /* Sign-in card */
+  .login { max-width: 360px; margin: 60px auto; }
+  .login .grid { grid-template-columns: 1fr; }
+  .login button { width: 100%; margin-top: 8px; }
+
+  @media (max-width: 640px) {
+    .grid, .when { grid-template-columns: 1fr; }
+    table thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    td { border: 0; padding: 4px 0; }
+    tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+    td.actions { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Session timetable</h1>
+  <button id="signout" class="plain small hidden" onclick="signOut()">Sign out</button>
+</header>
+
+<main>
+  <!-- Sign-in -->
+  <section id="loginCard" class="card login hidden">
+    <h2>Staff sign in</h2>
+    <div class="grid">
+      <div>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" />
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" />
+      </div>
+    </div>
+    <button onclick="signIn()">Sign in</button>
+    <div id="loginMsg" class="msg"></div>
+  </section>
+
+  <!-- Editor -->
+  <section id="appCard" class="hidden">
+    <div class="card">
+      <h2 id="formTitle">Add a session</h2>
+      <div class="grid">
+        <div class="full">
+          <label for="name">Session name</label>
+          <input id="name" placeholder="for example, Serverless scheduling with EventBridge" />
+        </div>
+        <div>
+          <label for="hall">Hall</label>
+          <input id="hall" placeholder="for example, Hall A" />
+        </div>
+        <div>
+          <label for="tz">Time zone</label>
+          <select id="tz">
+            <option value="+05:30">India (IST, +05:30)</option>
+            <option value="+00:00">UTC (+00:00)</option>
+            <option value="+04:00">Dubai (+04:00)</option>
+            <option value="+08:00">Singapore (+08:00)</option>
+            <option value="+01:00">London in summer (+01:00)</option>
+          </select>
+        </div>
+        <div class="full when">
+          <div>
+            <label for="date">Date</label>
+            <input id="date" type="date" />
+          </div>
+          <div>
+            <label for="time">Start time</label>
+            <input id="time" type="time" step="300" />
+          </div>
+        </div>
+      </div>
+      <p class="hint">Reminders go out 15 minutes before the start time.</p>
+      <div class="buttons">
+        <button id="saveBtn" onclick="saveSession()">Add session</button>
+        <button id="cancelBtn" class="plain hidden" onclick="resetForm()">Cancel</button>
+      </div>
+      <div id="formMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Timetable</h2>
+      <table>
+        <thead>
+          <tr><th>Starts</th><th>Session</th><th>Hall</th><th></th></tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="4">Loading...</td></tr></tbody>
+      </table>
+      <div id="listMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Feedback</h2>
+      <p class="hint" id="feedbackTotal">Loading...</p>
+      <div id="feedbackList"></div>
+      <div id="feedbackMsg" class="msg"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Public values only: the API address and the Cognito pool and app client IDs.
+  const CONFIG = {
+    apiUrl: "https://YOUR-STAFF-API-ID.execute-api.ap-southeast-2.amazonaws.com",
+    region: "ap-southeast-2",
+    clientId: "YOUR-APP-CLIENT-ID"
+  };
+
+  let idToken = sessionStorage.getItem("idToken") || "";
+  let sessions = [];
+  let editingId = null;
+
+  function show(id, visible) {
+    document.getElementById(id).classList.toggle("hidden", !visible);
+  }
+
+  function setMsg(id, text, kind) {
+    const el = document.getElementById(id);
+    el.textContent = text || "";
+    el.className = "msg " + (kind || "");
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ---- Sign-in (Amazon Cognito) ----
+  async function cognito(target, payload) {
+    const res = await fetch(`https://cognito-idp.${CONFIG.region}.amazonaws.com/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-amz-json-1.1",
+        "X-Amz-Target": "AWSCognitoIdentityProviderService." + target
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Sign-in failed.");
+    return data;
+  }
+
+  async function signIn() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    setMsg("loginMsg", "Signing in...");
+    try {
+      let result = await cognito("InitiateAuth", {
+        AuthFlow: "USER_PASSWORD_AUTH",
+        ClientId: CONFIG.clientId,
+        AuthParameters: { USERNAME: email, PASSWORD: password }
+      });
+
+      // First sign-in after an account is created: Cognito asks for a new password.
+      if (result.ChallengeName === "NEW_PASSWORD_REQUIRED") {
+        const newPassword = prompt("Choose a new password (8+ characters, upper and lower case, a number):");
+        if (!newPassword) throw new Error("A new password is needed to continue.");
+        result = await cognito("RespondToAuthChallenge", {
+          ChallengeName: "NEW_PASSWORD_REQUIRED",
+          ClientId: CONFIG.clientId,
+          Session: result.Session,
+          ChallengeResponses: { USERNAME: email, NEW_PASSWORD: newPassword }
+        });
+      }
+
+      idToken = result.AuthenticationResult.IdToken;
+      sessionStorage.setItem("idToken", idToken);
+      document.getElementById("password").value = "";
+      enterApp();
+    } catch (err) {
+      setMsg("loginMsg", err.message, "error");
+    }
+  }
+
+  function signOut() {
+    idToken = "";
+    sessionStorage.removeItem("idToken");
+    show("appCard", false);
+    show("signout", false);
+    show("loginCard", true);
+  }
+
+  // ---- API calls ----
+  async function api(method, path, body) {
+    const res = await fetch(CONFIG.apiUrl + path, {
+      method,
+      headers: { "Content-Type": "application/json", "Authorization": idToken },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) {
+      signOut();
+      throw new Error("Please sign in again.");
+    }
+    if (!res.ok) throw new Error(data.error || "Something went wrong.");
+    return data;
+  }
+
+  async function loadSessions() {
+    setMsg("listMsg", "");
+    try {
+      const data = await api("GET", "/sessions");
+      sessions = data.sessions;
+      renderRows();
+    } catch (err) {
+      setMsg("listMsg", err.message, "error");
+    }
+  }
+
+  // ---- Showing times nicely ----
+  function prettyTime(start) {
+    // start looks like 2026-12-17T16:00:00+05:30; show it as Thu 17 Dec, 4:00 PM
+    const d = new Date(start);
+    if (isNaN(d)) return start;
+    const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    const hm = start.slice(11, 16);
+    const [h, m] = hm.split(":").map(Number);
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = ((h + 11) % 12) + 1;
+    return `${day}, ${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+  }
+
+  function renderRows() {
+    const body = document.getElementById("rows");
+    if (!sessions.length) {
+      body.innerHTML = '<tr><td colspan="4">No sessions yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = sessions.map(s => `
+      <tr>
+        <td class="time">${escapeHtml(prettyTime(s.start))}<span class="when-label">${escapeHtml(s.start.slice(-6))}</span></td>
+        <td>${escapeHtml(s.name)}</td>
+        <td>${escapeHtml(s.hall)}</td>
+        <td class="actions">
+          <button class="plain small" onclick="editSession('${escapeHtml(s.id)}')">Edit</button>
+          <button class="remove small" onclick="deleteSession('${escapeHtml(s.id)}')">Delete</button>
+        </td>
+      </tr>`).join("");
+  }
+
+  // ---- Form ----
+  function newId() {
+    // Ids are made automatically, so organizers never type one.
+    return "s" + Date.now().toString(36);
+  }
+
+  function readForm() {
+    const date = document.getElementById("date").value;   // 2026-12-17
+    const time = document.getElementById("time").value;   // 16:00
+    const tz = document.getElementById("tz").value;       // +05:30
+    return {
+      id: editingId || newId(),
+      name: document.getElementById("name").value.trim(),
+      hall: document.getElementById("hall").value.trim(),
+      start: date && time ? `${date}T${time}:00${tz}` : ""
+    };
+  }
+
+  function fillForm(s) {
+    // Split the stored start into date, time and time zone.
+    const offset = s.start.slice(-6);
+    document.getElementById("name").value = s.name;
+    document.getElementById("hall").value = s.hall;
+    document.getElementById("date").value = s.start.slice(0, 10);
+    document.getElementById("time").value = s.start.slice(11, 16);
+    const tz = document.getElementById("tz");
+    if (![...tz.options].some(o => o.value === offset)) {
+      tz.add(new Option("Custom (" + offset + ")", offset));
+    }
+    tz.value = offset;
+  }
+
+  async function saveSession() {
+    const form = readForm();
+    if (!form.name || !form.hall || !form.start) {
+      setMsg("formMsg", "Please fill in the name, hall, date and start time.", "error");
+      return;
+    }
+    setMsg("formMsg", "Saving...");
+    try {
+      if (editingId) {
+        await api("PUT", "/sessions/" + encodeURIComponent(editingId), form);
+        setMsg("formMsg", "Session updated.", "ok");
+      } else {
+        await api("POST", "/sessions", form);
+        setMsg("formMsg", "Session added.", "ok");
+      }
+      resetForm(true);
+      loadSessions();
+    } catch (err) {
+      setMsg("formMsg", err.message, "error");
+    }
+  }
+
+  function editSession(id) {
+    const s = sessions.find(x => x.id === id);
+    if (!s) return;
+    editingId = s.id;
+    fillForm(s);
+    document.getElementById("formTitle").textContent = "Edit session";
+    document.getElementById("saveBtn").textContent = "Save changes";
+    show("cancelBtn", true);
+    setMsg("formMsg", "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetForm(keepMessage) {
+    editingId = null;
+    ["name", "hall", "date", "time"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("tz").value = "+05:30";
+    document.getElementById("formTitle").textContent = "Add a session";
+    document.getElementById("saveBtn").textContent = "Add session";
+    show("cancelBtn", false);
+    if (!keepMessage) setMsg("formMsg", "");
+  }
+
+  async function deleteSession(id) {
+    const s = sessions.find(x => x.id === id);
+    const label = s ? s.name : id;
+    if (!confirm("Delete \"" + label + "\"? Attendees subscribed to it will stop getting its reminders.")) return;
+    try {
+      await api("DELETE", "/sessions/" + encodeURIComponent(id));
+      loadSessions();
+    } catch (err) {
+      setMsg("listMsg", err.message, "error");
+    }
+  }
+
+  function enterApp() {
+    show("loginCard", false);
+    show("appCard", true);
+    show("signout", true);
+    loadSessions();
+    loadFeedback();
+  }
+
+  // ---- Feedback summary ----
+  async function loadFeedback() {
+    setMsg("feedbackMsg", "");
+    try {
+      const data = await api("GET", "/feedback");
+      renderFeedback(data);
+    } catch (err) {
+      document.getElementById("feedbackTotal").textContent = "";
+      setMsg("feedbackMsg", err.message, "error");
+    }
+  }
+
+  function renderFeedback(data) {
+    const total = document.getElementById("feedbackTotal");
+    const list = document.getElementById("feedbackList");
+    total.textContent = data.total
+      ? `${data.total} response${data.total === 1 ? "" : "s"} so far. Labels are keyword-based, not AI.`
+      : "No feedback yet.";
+    if (!data.summary.length) { list.innerHTML = ""; return; }
+
+    list.innerHTML = data.summary.map(s => {
+      const rating = s.average_rating === null ? "No ratings" : `${s.average_rating} / 5 average`;
+      const comments = s.comments.length
+        ? s.comments.map(c => `
+            <div class="comment">
+              <span class="tag ${escapeHtml(c.sentiment)}">${escapeHtml(c.sentiment)}</span>
+              <span>${escapeHtml(c.comment)}</span>
+            </div>`).join("")
+        : '<p class="small">No written comments.</p>';
+      return `
+        <div class="fb-session">
+          <div class="fb-head">
+            <strong>${escapeHtml(s.session_name)}</strong>
+            <span class="small">${s.responses} response${s.responses === 1 ? "" : "s"} · ${rating}</span>
+          </div>
+          <div class="fb-counts">
+            <span class="tag positive">${s.positive} positive</span>
+            <span class="tag neutral">${s.neutral} neutral</span>
+            <span class="tag negative">${s.negative} negative</span>
+          </div>
+          ${comments}
+        </div>`;
+    }).join("");
+  }
+
+  // Start: show the app if already signed in this tab, otherwise the sign-in form.
+  if (idToken) enterApp(); else show("loginCard", true);
+</script>
+</body>
+</html>

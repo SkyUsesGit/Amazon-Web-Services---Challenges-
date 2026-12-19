@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadSessionsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:Scan",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-southeast-2:YOUR-ACCOUNT-ID:table/event-sessions"
+    },
+    {
+      "Sid": "WriteFeedbackOnly",
+      "Effect": "Allow",
+      "Action": "dynamodb:PutItem",
+      "Resource": "arn:aws:dynamodb:ap-southeast-2:YOUR-ACCOUNT-ID:table/event-feedback"
+    },
+    {
+      "Sid": "HallTopicsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:Subscribe"
+      ],
+      "Resource": "arn:aws:sns:ap-southeast-2:YOUR-ACCOUNT-ID:event-reminders-*"
+    },
+    {
+      "Sid": "OwnLogsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-2:YOUR-ACCOUNT-ID:log-group:/aws/lambda/event-attendee-api:*"
+    }
+  ]
+}

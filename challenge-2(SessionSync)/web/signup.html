@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Session reminders sign-up</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f3ef;
+    --card: #ffffff;
+    --text: #2b2a27;
+    --muted: #77756e;
+    --line: #e2e0d8;
+    --field: #faf9f6;
+    --green: #2f6b57;
+    --green-dark: #245446;
+    --red: #9b3b30;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    background: var(--page);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 16px 24px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  main { max-width: 520px; margin: 32px auto; padding: 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 24px; }
+  h2 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+  p.lead { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+
+  label.field-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input[type="email"] {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    font: inherit;
+    color: var(--text);
+  }
+  input[type="email"]:focus { outline: none; border-color: var(--green); background: #fff; }
+
+  fieldset { border: 0; padding: 0; margin: 20px 0 0; }
+  legend { font-size: 13px; color: var(--muted); margin-bottom: 8px; padding: 0; }
+  .hall {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    background: var(--field);
+  }
+  .hall:hover { border-color: #c9c6bb; }
+  .hall input { width: 18px; height: 18px; accent-color: var(--green); margin: 0; }
+  .hall span { font-weight: 500; }
+
+  button {
+    width: 100%;
+    height: 42px;
+    margin-top: 22px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--green);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--green-dark); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .msg { margin-top: 16px; font-size: 14px; min-height: 20px; }
+  .msg.error { color: var(--red); }
+  .msg.ok { color: var(--green); }
+  .note { color: var(--muted); font-size: 13px; margin-top: 18px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Session reminders</h1>
+</header>
+
+<main>
+  <section id="formCard" class="card">
+    <h2>Get a reminder before your sessions</h2>
+    <p class="lead">Pick the halls you plan to visit. We will email you 15 minutes before each session in those halls.</p>
+
+    <label class="field-label" for="email">Your email</label>
+    <input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
+
+    <fieldset>
+      <legend>Halls</legend>
+      <div id="halls"><p class="note">Loading halls...</p></div>
+    </fieldset>
+
+    <button id="submitBtn" onclick="subscribe()">Send me reminders</button>
+    <div id="msg" class="msg"></div>
+    <p class="note">You will get one email asking you to confirm. Nothing else is sent until you click it. You can unsubscribe from any reminder email.</p>
+  </section>
+</main>
+
+<script>
+  // Public values only: the attendee API address.
+  const API_URL = "https://YOUR-ATTENDEE-API-ID.execute-api.ap-southeast-2.amazonaws.com";
+
+  function setMsg(text, kind) {
+    const el = document.getElementById("msg");
+    el.textContent = text || "";
+    el.className = "msg " + (kind || "");
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  async function loadHalls() {
+    try {
+      const res = await fetch(API_URL + "/halls");
+      const data = await res.json();
+      const box = document.getElementById("halls");
+      if (!data.halls || !data.halls.length) {
+        box.innerHTML = '<p class="note">No halls are listed yet. Please check back soon.</p>';
+        return;
+      }
+      box.innerHTML = data.halls.map(h => `
+        <label class="hall">
+          <input type="checkbox" name="hall" value="${escapeHtml(h)}" />
+          <span>${escapeHtml(h)}</span>
+        </label>`).join("");
+    } catch (err) {
+      document.getElementById("halls").innerHTML = '<p class="note">Could not load the halls. Please refresh the page.</p>';
+    }
+  }
+
+  async function subscribe() {
+    const email = document.getElementById("email").value.trim();
+    const halls = [...document.querySelectorAll('input[name="hall"]:checked')].map(i => i.value);
+    const button = document.getElementById("submitBtn");
+
+    if (!email) { setMsg("Please enter your email address.", "error"); return; }
+    if (!halls.length) { setMsg("Pick at least one hall.", "error"); return; }
+
+    button.disabled = true;
+    setMsg("Sending...");
+    try {
+      const res = await fetch(API_URL + "/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, halls })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      setMsg(data.message, "ok");
+      document.getElementById("email").value = "";
+      document.querySelectorAll('input[name="hall"]').forEach(i => i.checked = false);
+    } catch (err) {
+      setMsg(err.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  loadHalls();
+</script>
+</body>
+</html>

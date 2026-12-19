@@ -9,7 +9,8 @@ Each challenge has its own folder with the code, deployment steps, and a written
 | # | Challenge | Services | Status |
 |---|-----------|----------|--------|
 | 1 | [Talking Announcements with Amazon Polly](challenge-1/) | Polly, Lambda, S3, IAM | Built; live backend waiting on account verification |
-| 2 | [SessionSync (Event Reminder Bot)](challenge-2/) | Lambda, API Gateway, DynamoDB, S3, SNS, Cognito, EventBridge Scheduler, IAM, CloudWatch Logs | Built and deployed: staff console, hall sign-up, reminders and feedback |
+| 2 | [Event Reminder Bot](challenge-2/) | Lambda, S3, SNS, EventBridge Scheduler, IAM, CloudWatch Logs | Built and deployed; live email test sent |
+| 3 | [SessionSync](challenge-2/) | Lambda, API Gateway, DynamoDB, S3, SNS, Cognito, EventBridge Scheduler, IAM, CloudWatch Logs | Built and deployed: staff console, hall sign-up, reminders and feedback |
 
 ## Repository layout
 
@@ -19,11 +20,11 @@ Amazon-Web-services-challenges/
 │   ├── README.md         # Challenge overview and quick start
 │   ├── Challenge-1-Report.docx
 │   └── polly-announcements/
-├── challenge-2/          # SessionSync: timetable, hall reminders and feedback
-│   ├── README.md         # Challenge overview, links and cleanup
+├── challenge-2/          # Event reminder bot and SessionSync (Lambda, S3, SNS, DynamoDB, API Gateway)
+│   ├── README.md         # Overview, links and cleanup
 │   ├── SETUP.md          # Step-by-step rebuild guide
 │   ├── SessionSync-Technical-Report.pdf
-│   ├── Challenge-2-Report.docx   # Earlier version of the report
+│   ├── Challenge-2-Report.docx
 │   ├── lambda/           # Reminder, staff and attendee programs (Python)
 │   ├── web/              # Staff console, sign-up and feedback pages
 │   ├── iam/              # Least-privilege permission policies
